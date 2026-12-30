@@ -53,8 +53,8 @@ jobs:
 
           git clone https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
           pushd "$RUNNER_TEMP/emsdk"
-          ./emsdk install latest
-          ./emsdk activate latest
+          ./emsdk install 6.0.9
+          ./emsdk activate 6.0.9
           source ./emsdk_env.sh
           popd
 

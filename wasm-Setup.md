@@ -4,16 +4,16 @@ First read [using NativeAOT](https://github.com/dotnet/runtimelab/tree/feature/N
 
 In my experience is best to build on Linux/WSL, i have specifically used Ubuntu 24.04.4 LTS but other distros should work as well. 
 
-You will need to install the [Emscripten SDK](https://emscripten.org/docs/tools_reference/emsdk.html) then install the latest version and activate it:
+You will need to install the [Emscripten SDK](https://emscripten.org/docs/tools_reference/emsdk.html) then install version 6.0.9 and activate it. Newer versions (6.0.10 and up) currently fail to compile the output of the .NET LLVM compiler:
 ```bash
 # Fetch the latest registry of available tools.
 ./emsdk update
 
-# Download and install the latest SDK tools.
-./emsdk install latest
+# Download and install the SDK tools.
+./emsdk install 6.0.9
 
-# Set up the compiler configuration to point to the "latest" SDK.
-./emsdk activate latest
+# Set up the compiler configuration to point to the installed SDK.
+./emsdk activate 6.0.9
 ```
 
 

@@ -65,12 +65,12 @@ return Run("Compute Boids", WIDTH, HEIGHT, async runContext =>
     {
         RequiredFeatures = hasTimestampQuery ? new[] { FeatureName.TimestampQuery } : null,
 
-        UncapturedErrorCallback = (type, message) =>
+        UncapturedErrorCallback = (_, type, message) =>
         {
             var messageString = Encoding.UTF8.GetString(message);
             Console.Error.WriteLine($"Uncaptured error: {type} {messageString}");
         },
-        DeviceLostCallback = (reason, message) =>
+        DeviceLostCallback = (_, reason, message) =>
         {
             var messageString = Encoding.UTF8.GetString(message);
             Console.Error.WriteLine($"Device lost: {reason} {messageString}");

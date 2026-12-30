@@ -39,12 +39,12 @@ return Run("Stencil Mask", WIDTH, HEIGHT, async runContext =>
 
     var device = await adapter.RequestDeviceAsync(new()
     {
-        UncapturedErrorCallback = (type, message) =>
+        UncapturedErrorCallback = (_, type, message) =>
         {
             var messageString = Encoding.UTF8.GetString(message);
             Console.Error.WriteLine($"Uncaptured error: {type} {messageString}");
         },
-        DeviceLostCallback = (reason, message) =>
+        DeviceLostCallback = (_, reason, message) =>
         {
             var messageString = Encoding.UTF8.GetString(message);
             Console.Error.WriteLine($"Device lost: {reason} {messageString}");

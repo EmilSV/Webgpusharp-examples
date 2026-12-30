@@ -45,9 +45,7 @@ return Run("Cornell", WIDTH, HEIGHT, async runContext =>
     var adapter = await instance.RequestAdapterAsync(new()
     {
         CompatibleSurface = surface,
-        BackendType = BackendType.Vulkan,
-        
-        
+        BackendType = OperatingSystem.IsMacOS() ? BackendType.Metal : BackendType.Vulkan,
     });
 
     var surfaceCapabilities = surface.GetCapabilities(adapter)!;
@@ -87,12 +85,12 @@ return Run("Cornell", WIDTH, HEIGHT, async runContext =>
             MaxComputeInvocationsPerWorkgroup = 256,
         },
 
-        UncapturedErrorCallback = (type, message) =>
+        UncapturedErrorCallback = (_, type, message) =>
         {
             var messageString = Encoding.UTF8.GetString(message);
             Console.Error.WriteLine($"Uncaptured error: {type} {messageString}");
         },
-        DeviceLostCallback = (reason, message) =>
+        DeviceLostCallback = (_, reason, message) =>
         {
             var messageString = Encoding.UTF8.GetString(message);
             Console.Error.WriteLine($"Device lost: {reason} {messageString}");
@@ -103,13 +101,19 @@ return Run("Cornell", WIDTH, HEIGHT, async runContext =>
 
     guiContext.SetupIMGUI(device, surfaceFormat);
 
+    // Not every backend lets a compute shader write directly to the surface (Metal does not).
+    // In that case the tonemapper writes to an intermediate texture that is copied to the surface.
+    var canWriteToSurface = OperatingSystem.IsBrowser() ||
+        surfaceCapabilities.Usages.HasFlag(TextureUsage.StorageBinding);
+
     surface.Configure(new SurfaceConfiguration
     {
         Width = WIDTH,
         Height = HEIGHT,
         Device = device,
         Format = surfaceFormat,
-        Usage = TextureUsage.RenderAttachment | TextureUsage.StorageBinding,
+        Usage = TextureUsage.RenderAttachment |
+            (canWriteToSurface ? TextureUsage.StorageBinding : TextureUsage.CopyDst),
         PresentMode = PresentMode.Fifo,
         AlphaMode = CompositeAlphaMode.Auto,
     });
@@ -123,6 +127,14 @@ return Run("Cornell", WIDTH, HEIGHT, async runContext =>
             TextureUsage.RenderAttachment |
             TextureUsage.StorageBinding |
             TextureUsage.TextureBinding,
+    });
+
+    var tonemapperOutput = canWriteToSurface ? null : device.CreateTexture(new()
+    {
+        Label = "tonemapperOutput",
+        Size = new(WIDTH, HEIGHT),
+        Format = surfaceFormat,
+        Usage = TextureUsage.StorageBinding | TextureUsage.CopySrc,
     });
 
     var scene = new Scene(device);
@@ -167,10 +179,19 @@ return Run("Cornell", WIDTH, HEIGHT, async runContext =>
         var tonemapper = new Tonemapper(
             device: device,
             input: framebuffer,
-            outputTexture: surfaceTexture
+            outputTexture: tonemapperOutput ?? surfaceTexture
         );
 
         tonemapper.Run(commandEncoder);
+
+        if (tonemapperOutput != null)
+        {
+            commandEncoder.CopyTextureToTexture(
+                source: new() { Texture = tonemapperOutput },
+                destination: new() { Texture = surfaceTexture },
+                copySize: new(WIDTH, HEIGHT)
+            );
+        }
 
         var guiCommandBuffer = DrawGUI(guiContext, surface);
 
